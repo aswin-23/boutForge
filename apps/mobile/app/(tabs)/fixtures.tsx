@@ -11,10 +11,10 @@ import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { getBrackets } from "@boutforge/api";
 import { COLORS } from "@boutforge/shared";
-import type { Bracket } from "@boutforge/shared";
+import type { BracketListItem } from "@boutforge/shared";
 
 export default function FixturesScreen() {
-  const [brackets, setBrackets] = useState<Bracket[]>([]);
+  const [brackets, setBrackets] = useState<BracketListItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   async function load() {

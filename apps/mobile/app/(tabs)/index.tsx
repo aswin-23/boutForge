@@ -35,7 +35,9 @@ export default function HomeScreen() {
       .single();
 
     if (!membership) return;
-    setClubName((membership.club as { name: string })?.name ?? "");
+    // Supabase types the to-one join as an array; at runtime it is a single object.
+    const club = membership.club as unknown as { name: string } | { name: string }[] | null;
+    setClubName((Array.isArray(club) ? club[0]?.name : club?.name) ?? "");
     const data = await getDashboardStats(supabase, membership.club_id);
     setStats(data);
   }

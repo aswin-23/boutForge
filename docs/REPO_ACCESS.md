@@ -32,4 +32,4 @@ chmod +x scripts/setup-github-branch-protection.sh
 ./scripts/setup-github-branch-protection.sh
 ```
 
-Requires [GitHub CLI](https://cli.github.com/) authenticated as `aswin-shakthic`.
+Requires [GitHub CLI](https://cli.github.com/) authenticated as `aswin-23`.

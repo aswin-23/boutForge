@@ -36,6 +36,14 @@ proj/
 
 ## Setup
 
+> **New developer? Start here.** Read [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) (accounts, secrets, Supabase links), then run:
+>
+> ```bash
+> npm run setup -- --local-db
+> ```
+>
+> It checks prerequisites and GitHub SSH, installs deps, installs git hooks, creates env files, starts Docker/Colima + local Supabase with seed data, and runs typecheck + tests. Safe to re-run. Omit `--local-db` to work against cloud Supabase only. The manual steps below are what it automates.
+
 ### 1. Install dependencies
 
 ```bash

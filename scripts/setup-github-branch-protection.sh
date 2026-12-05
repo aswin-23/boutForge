@@ -2,10 +2,10 @@
 # Apply GitHub branch protection so only the repo owner can push directly to main.
 # Others must open PRs; you approve via CODEOWNERS review.
 #
-# Prerequisites: gh auth login, admin on aswin-shakthic/boutForge
+# Prerequisites: gh auth login, admin on aswin-23/boutForge
 set -euo pipefail
 
-REPO="${1:-aswin-shakthic/boutForge}"
+REPO="${1:-aswin-23/boutForge}"
 OWNER="${REPO%%/*}"
 
 echo "Configuring branch protection on ${REPO} (branch: main)..."

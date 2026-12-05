@@ -17,7 +17,8 @@
     "db:reset": "npx supabase db reset",
     "db:stop": "npx supabase stop",
     "db:regenerate-brackets": "REGENERATE_BRACKETS=1 npm run regenerate-brackets --workspace=@boutforge/api",
-    "git:hooks": "bash scripts/install-git-hooks.sh"
+    "git:hooks": "bash scripts/install-git-hooks.sh",
+    "setup": "bash scripts/setup-dev.sh"
   },
   "devDependencies": {
     "turbo": "^2.3.3",
