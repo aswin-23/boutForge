@@ -77,90 +77,111 @@ body {
     @apply h-10 w-10 rounded-full border-4 border-gray-200 border-t-boxing animate-spin;
   }
 
-  /* Tournament bracket — screen + print */
+  /* Tournament bracket — poster style (screen + print) */
   .bracket-print-sheet {
     @apply bg-white rounded-xl border border-gray-200 shadow-sm;
   }
 
+  .bracket-title-block {
+    @apply mx-auto mb-10 max-w-3xl border-2 border-navy px-6 py-5 text-center;
+  }
+
   .bracket-print-title {
-    @apply text-center text-2xl md:text-3xl font-bold text-gray-900 tracking-tight;
+    @apply text-xl sm:text-2xl md:text-3xl font-extrabold uppercase tracking-wide text-navy;
+  }
+
+  .bracket-print-subtitle {
+    @apply mt-2 text-sm sm:text-base font-semibold text-gray-700;
   }
 
   .bracket-print-meta {
-    @apply text-center text-sm text-gray-500 mt-2 capitalize;
+    @apply mt-1 text-xs sm:text-sm text-gray-500 capitalize;
   }
 
-  .bracket-tree {
-    @apply flex items-stretch gap-0 min-w-max px-1 pb-4 sm:px-2;
+  .bracket-canvas {
+    @apply relative mx-auto;
   }
 
-  .bracket-round-col {
-    @apply relative flex flex-col min-w-[9.5rem] sm:min-w-[11rem] md:min-w-[12.5rem];
+  .bracket-lines {
+    @apply absolute inset-0 pointer-events-none;
   }
 
-  .bracket-round-col:not(:last-child) {
-    @apply pr-6 sm:pr-10 md:pr-12;
+  .bracket-lines line {
+    stroke: theme("colors.navy");
+    stroke-width: 1.5;
+    shape-rendering: crispEdges;
   }
 
-  .bracket-round-header {
-    @apply text-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 shrink-0;
+  .bracket-column-header {
+    @apply absolute flex h-8 items-center justify-center bg-navy text-xs font-bold uppercase tracking-wider text-white;
   }
 
-  .bracket-round-matches {
-    @apply flex flex-col justify-around flex-1 gap-4 py-2;
-    min-height: 10rem;
+  .bracket-game-label {
+    @apply absolute text-center text-[11px] font-medium text-gray-500 whitespace-nowrap;
   }
 
-  .bracket-fixture {
-    @apply relative shrink-0;
+  .bracket-final-word {
+    @apply absolute text-center text-2xl font-extrabold uppercase tracking-wide text-navy;
   }
 
-  .bracket-fixture-label {
-    @apply text-[11px] text-gray-400 mb-1.5 whitespace-nowrap;
+  .bracket-slot {
+    @apply absolute flex overflow-hidden border-[1.5px] border-navy bg-white;
   }
 
-  .bracket-fixture-box {
-    @apply border border-gray-400 rounded bg-white overflow-hidden shadow-sm;
+  .bracket-slot-name {
+    @apply relative flex min-w-0 flex-1 items-center gap-1 px-3;
   }
 
-  .bracket-fixture-row {
-    @apply flex min-h-9 border-b border-gray-300 last:border-b-0;
+  .bracket-slot-editable {
+    @apply hover:bg-gray-50 focus-within:ring-2 focus-within:ring-boxing;
   }
 
-  .bracket-fixture-name {
-    @apply flex-1 min-w-0 px-2.5 text-[13px] text-gray-900 flex items-center;
+  .bracket-slot-chevron {
+    @apply h-3.5 w-3.5 shrink-0 text-gray-400;
   }
 
-  .bracket-fixture-name-text {
-    @apply truncate block w-full leading-tight;
+  .bracket-slot-text {
+    @apply block w-full min-w-0 leading-tight;
   }
 
-  .bracket-fixture-name-winner {
-    @apply font-semibold bg-emerald-50;
+  .bracket-slot-fighter {
+    @apply block truncate text-[12.5px] font-bold uppercase tracking-wide text-navy;
   }
 
-  .bracket-fixture-name-loser {
+  .bracket-slot-placeholder {
+    @apply font-semibold normal-case tracking-normal text-gray-400;
+  }
+
+  .bracket-slot-club {
+    @apply mt-0.5 block truncate text-[11px] text-gray-500;
+  }
+
+  .bracket-slot-score {
+    @apply flex w-11 shrink-0 items-center justify-center border-l-[1.5px] border-navy text-sm font-bold text-navy;
+  }
+
+  .bracket-slot-winner {
+    @apply bg-emerald-50;
+  }
+
+  .bracket-slot-loser .bracket-slot-fighter {
     @apply text-gray-400 line-through decoration-gray-300;
   }
 
-  .bracket-fixture-score {
-    @apply w-10 shrink-0 border-l border-gray-300 bg-gray-50 flex items-center justify-center text-xs font-semibold text-gray-600;
+  .bracket-slot-champion {
+    @apply border-2;
   }
 
-  .bracket-fixture-actions {
-    @apply mt-1.5;
+  .bracket-slot-select {
+    @apply absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait;
   }
 
-  .bracket-fixture-connector {
-    @apply pointer-events-none absolute top-[calc(50%+0.625rem)] -right-6 sm:-right-10 md:-right-12 w-6 sm:w-10 md:w-12 h-px bg-gray-400;
-  }
-
-  .bracket-fixture-select {
-    @apply w-full h-full bg-transparent border-0 px-1 text-[13px] text-gray-900 focus:outline-none focus:ring-1 focus:ring-boxing rounded-sm truncate;
+  .bracket-enter-result {
+    @apply absolute text-xs font-medium text-boxing hover:underline;
   }
 
   .bracket-actions {
-    @apply flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between mb-4;
+    @apply flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between mb-4;
   }
 
   .bracket-scroll-hint {
@@ -238,6 +259,16 @@ body {
     margin: 12mm;
   }
 
+  @page bracket-portrait {
+    size: portrait;
+    margin: 12mm;
+  }
+
+  /* Tall brackets print larger on a portrait page (chosen in BracketView). */
+  .bracket-print-sheet:has(.bracket-canvas[data-print-orientation="portrait"]) {
+    page: bracket-portrait;
+  }
+
   body {
     background: white !important;
   }
@@ -263,20 +294,61 @@ body {
     padding: 0 !important;
   }
 
-  .bracket-tree {
+  .bracket-scroll {
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .bracket-canvas {
+    zoom: var(--print-zoom, 1);
     break-inside: avoid;
   }
 
-  .bracket-fixture-box {
-    break-inside: avoid;
+  .bracket-title-block {
+    margin-bottom: 16px !important;
+    padding: 8px 24px !important;
   }
 
-  .bracket-fixture-select {
+  .bracket-print-title {
+    font-size: 20px !important;
+    line-height: 1.2 !important;
+  }
+
+  .bracket-print-subtitle {
+    margin-top: 4px !important;
+    font-size: 13px !important;
+  }
+
+  .bracket-print-meta {
+    font-size: 11px !important;
+  }
+
+  .bracket-slot-select {
     display: none !important;
   }
 
-  .bracket-fixture-name-text,
-  .bracket-fixture-name-text span,
+  /* Paper has no hover/tooltip: let long names wrap to two lines instead of truncating. */
+  .bracket-slot-fighter {
+    white-space: normal !important;
+    overflow: hidden !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+  }
+
+  .bracket-column-header,
+  .bracket-slot,
+  .bracket-slot-score,
+  .bracket-slot-winner,
+  .bracket-lines line {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bracket-slot-club,
   .event-print-table td,
   .event-print-table th,
   .event-print-section-title,
@@ -288,14 +360,11 @@ body {
     print-color-adjust: exact;
   }
 
-  .bracket-fixture-name-text span {
-    overflow: visible !important;
-    text-overflow: clip !important;
-    white-space: normal !important;
-  }
-
+  /* Registered fighters list goes on its own page after the bracket poster. */
   .bracket-participant-table-wrap {
+    break-before: page;
     break-inside: avoid;
+    margin-top: 0 !important;
   }
 
   .event-print-section {

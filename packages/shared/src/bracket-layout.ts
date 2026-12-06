@@ -238,3 +238,202 @@ export function groupBracketsByEvent(brackets: BracketListItem[]): EventBracketG
     return a.title.localeCompare(b.title);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Tournament tree layout (poster-style bracket: one box per fighter slot,
+// pairs joined by a bracket line that feeds the next round's slot).
+// ---------------------------------------------------------------------------
+
+/** Column name by distance from the final, e.g. 5 rounds → Round of 32, 16, QF, SF, Final. */
+export function getRoundFullLabel(roundNumber: number, maxRound: number): string {
+  const fromFinal = maxRound - roundNumber;
+  if (fromFinal <= 0) return "Final";
+  if (fromFinal === 1) return "Semi-final";
+  if (fromFinal === 2) return "Quarter-final";
+  return `Round of ${2 ** (fromFinal + 1)}`;
+}
+
+export type BracketTreeDims = {
+  boxWidth: number;
+  boxHeight: number;
+  columnGap: number;
+  /** Vertical gap between the two slot boxes of one first-appearance bout. */
+  pairGap: number;
+  /** Vertical gap between bouts (room for the game label / actions). */
+  groupGap: number;
+  /** Space reserved at the top for the round header bars. */
+  headerHeight: number;
+};
+
+export const DEFAULT_BRACKET_TREE_DIMS: BracketTreeDims = {
+  boxWidth: 184,
+  boxHeight: 48,
+  columnGap: 40,
+  pairGap: 14,
+  groupGap: 52,
+  headerHeight: 44,
+};
+
+export type BracketTreeColumn = {
+  /** Round number, or null for the trailing winner column. */
+  roundNumber: number | null;
+  label: string;
+  x: number;
+};
+
+export type BracketTreeSlot = {
+  boutId: string;
+  slot: "a" | "b";
+  x: number;
+  /** Vertical centre of the slot box. */
+  centerY: number;
+};
+
+export type BracketTreeBoutLayout = {
+  boutId: string;
+  roundNumber: number;
+  column: number;
+  centerY: number;
+  slotA: BracketTreeSlot;
+  slotB: BracketTreeSlot;
+};
+
+export type BracketTreeLine = { x1: number; y1: number; x2: number; y2: number };
+
+export type BracketTreeLayout = {
+  columns: BracketTreeColumn[];
+  bouts: BracketTreeBoutLayout[];
+  /** Winner box fed by the final, when the tree has a single final. */
+  champion: { x: number; centerY: number; sourceBoutId: string } | null;
+  lines: BracketTreeLine[];
+  width: number;
+  height: number;
+  dims: BracketTreeDims;
+};
+
+/**
+ * Lays out a knockout tree. Every slot box sits in its bout's round column; a
+ * slot fed by an earlier bout is vertically centred on that bout's pair, so the
+ * connector runs straight across. Slots with no source (first-round fighters,
+ * byes entering later) get their own row, so nothing overlaps.
+ */
+export function computeBracketTreeLayout<T extends BracketRoundBout>(
+  bouts: T[],
+  options: { showChampion?: boolean; dims?: Partial<BracketTreeDims> } = {}
+): BracketTreeLayout {
+  const dims = { ...DEFAULT_BRACKET_TREE_DIMS, ...options.dims };
+  const { boxWidth, boxHeight, columnGap, pairGap, groupGap, headerHeight } = dims;
+
+  if (bouts.length === 0) {
+    return { columns: [], bouts: [], champion: null, lines: [], width: 0, height: 0, dims };
+  }
+
+  const byId = new Map(bouts.map((b) => [b.id, b]));
+  const sourceOf = (bout: T, slot: "a" | "b") => {
+    const id = slot === "a" ? bout.source_bout_a_id : bout.source_bout_b_id;
+    return id && byId.has(id) ? id : null;
+  };
+
+  const consumers = new Map<string, string>();
+  for (const bout of bouts) {
+    for (const slot of ["a", "b"] as const) {
+      const src = sourceOf(bout, slot);
+      if (src) consumers.set(src, bout.id);
+    }
+  }
+
+  const maxRound = Math.max(...bouts.map((b) => b.round_number));
+
+  const roots = bouts
+    .filter((b) => !consumers.has(b.id))
+    .sort((a, b) => b.round_number - a.round_number || a.bout_order - b.bout_order);
+
+  const showChampion =
+    (options.showChampion ?? true) && roots.length === 1 && roots[0].round_number === maxRound;
+
+  const columnX = (index: number) => index * (boxWidth + columnGap);
+
+  let cursor = headerHeight;
+  let lastLeafBoutId: string | null = null;
+  const allocLeaf = (boutId: string) => {
+    const gap = lastLeafBoutId === boutId ? pairGap : groupGap;
+    const center = cursor + gap + boxHeight / 2;
+    cursor = center + boxHeight / 2;
+    lastLeafBoutId = boutId;
+    return center;
+  };
+
+  const placed = new Map<string, BracketTreeBoutLayout>();
+  const visiting = new Set<string>();
+
+  const place = (bout: T): number => {
+    const done = placed.get(bout.id);
+    if (done) return done.centerY;
+    visiting.add(bout.id);
+    const column = bout.round_number - 1;
+    const slotY = (slot: "a" | "b") => {
+      const src = sourceOf(bout, slot);
+      if (src && !visiting.has(src)) return place(byId.get(src)!);
+      return allocLeaf(bout.id);
+    };
+    const ya = slotY("a");
+    const yb = slotY("b");
+    const centerY = (ya + yb) / 2;
+    placed.set(bout.id, {
+      boutId: bout.id,
+      roundNumber: bout.round_number,
+      column,
+      centerY,
+      slotA: { boutId: bout.id, slot: "a", x: columnX(column), centerY: ya },
+      slotB: { boutId: bout.id, slot: "b", x: columnX(column), centerY: yb },
+    });
+    visiting.delete(bout.id);
+    return centerY;
+  };
+
+  for (const root of roots) place(root);
+  // Anything unreachable (malformed data / cycles) still gets drawn.
+  for (const bout of [...bouts].sort((a, b) => a.round_number - b.round_number || a.bout_order - b.bout_order)) {
+    place(bout);
+  }
+
+  const columns: BracketTreeColumn[] = [];
+  for (let round = 1; round <= maxRound; round++) {
+    columns.push({ roundNumber: round, label: getRoundFullLabel(round, maxRound), x: columnX(round - 1) });
+  }
+
+  const finalBout = showChampion ? placed.get(roots[0].id)! : null;
+  const champion = finalBout
+    ? { x: columnX(maxRound), centerY: finalBout.centerY, sourceBoutId: finalBout.boutId }
+    : null;
+  if (champion) columns.push({ roundNumber: null, label: "Winner", x: champion.x });
+
+  const lines: BracketTreeLine[] = [];
+  for (const layout of placed.values()) {
+    const consumerId = consumers.get(layout.boutId);
+    let targetX: number | null = null;
+    if (consumerId) targetX = placed.get(consumerId)!.slotA.x;
+    else if (champion && champion.sourceBoutId === layout.boutId) targetX = champion.x;
+    if (targetX === null) continue;
+
+    const right = layout.slotA.x + boxWidth;
+    const mid = right + columnGap / 2;
+    const ya = layout.slotA.centerY;
+    const yb = layout.slotB.centerY;
+    lines.push({ x1: right, y1: ya, x2: mid, y2: ya });
+    lines.push({ x1: right, y1: yb, x2: mid, y2: yb });
+    lines.push({ x1: mid, y1: Math.min(ya, yb), x2: mid, y2: Math.max(ya, yb) });
+    lines.push({ x1: mid, y1: layout.centerY, x2: targetX, y2: layout.centerY });
+  }
+
+  const columnCount = columns.length;
+  return {
+    columns,
+    bouts: [...placed.values()],
+    champion,
+    lines,
+    width: columnCount * boxWidth + Math.max(0, columnCount - 1) * columnGap,
+    height: cursor + groupGap / 2,
+    dims,
+  };
+}

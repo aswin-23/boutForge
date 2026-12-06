@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BracketView } from "@/components/BracketView";
 import { MOCK_BRACKETS, MOCK_BOUTS, MOCK_FIGHTERS_60KG } from "@/lib/mock-data";
+import { MOCK_BRACKET_21, MOCK_BOUTS_21, MOCK_FIGHTERS_21 } from "@/lib/mock-knockout";
 
 export default async function DemoFixtureDetailPage({
   params,
@@ -9,14 +10,16 @@ export default async function DemoFixtureDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const bracket = MOCK_BRACKETS.find((b) => b.id === id);
+  const bracket = [...MOCK_BRACKETS, MOCK_BRACKET_21].find((b) => b.id === id);
   if (!bracket) notFound();
 
-  const bouts = id === "bracket-youth-60" ? MOCK_BOUTS : [];
+  const isDemo21 = id === MOCK_BRACKET_21.id;
+  const bouts = isDemo21 ? MOCK_BOUTS_21 : id === "bracket-youth-60" ? MOCK_BOUTS : [];
+  const fighters = isDemo21 ? MOCK_FIGHTERS_21 : MOCK_FIGHTERS_60KG;
 
   return (
     <div>
-      <Link href="/demo/fixtures" className="text-boxing text-sm hover:underline">
+      <Link href="/demo/fixtures" className="no-print text-boxing text-sm hover:underline">
         ← Back to fixtures
       </Link>
       <div className="mt-4">
@@ -24,7 +27,7 @@ export default async function DemoFixtureDetailPage({
           <BracketView
             bracket={bracket}
             bouts={bouts}
-            fighters={MOCK_FIGHTERS_60KG}
+            fighters={fighters}
             canRecord={true}
             canEdit={true}
             isDemo={true}

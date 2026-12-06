@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeBracketTreeLayout,
   formatFixtureBracketName,
   getBracketDisplayName,
   getBracketMatchMarginTop,
   getMatchGameLabel,
+  getRoundFullLabel,
   getRoundShortLabel,
   groupBracketsByEvent,
   groupBracketsForDisplay,
@@ -187,5 +189,83 @@ describe("formatFixtureBracketName", () => {
         weight_class_id: null,
       })
     ).toBe("Cub 1 male 16-18 kg");
+  });
+});
+
+describe("computeBracketTreeLayout", () => {
+  const bout = (
+    id: string,
+    round_number: number,
+    bout_order: number,
+    a: string | null = null,
+    b: string | null = null
+  ) => ({ id, round_number, bout_order, source_bout_a_id: a, source_bout_b_id: b });
+
+  it("centres each later-round slot on the bout that feeds it", () => {
+    const bouts = [
+      bout("q1", 1, 1),
+      bout("q2", 1, 2),
+      bout("q3", 1, 3),
+      bout("q4", 1, 4),
+      bout("s1", 2, 5, "q1", "q2"),
+      bout("s2", 2, 6, "q3", "q4"),
+      bout("f", 3, 7, "s1", "s2"),
+    ];
+    const layout = computeBracketTreeLayout(bouts);
+    const at = (id: string) => layout.bouts.find((b) => b.boutId === id)!;
+
+    expect(at("s1").slotA.centerY).toBe(at("q1").centerY);
+    expect(at("s1").slotB.centerY).toBe(at("q2").centerY);
+    expect(at("f").slotA.centerY).toBe(at("s1").centerY);
+    expect(at("f").slotB.centerY).toBe(at("s2").centerY);
+    expect(layout.champion?.centerY).toBe(at("f").centerY);
+    expect(layout.columns.map((c) => c.label)).toEqual([
+      "Quarter-final",
+      "Semi-final",
+      "Final",
+      "Winner",
+    ]);
+    // 3 bouts per pair x 4 lines per feeding bout (6 non-final + final→winner)
+    expect(layout.lines).toHaveLength(7 * 4);
+  });
+
+  it("gives bye entries in later rounds their own non-overlapping row", () => {
+    // 5 fighters: one prelim, two semis (one fed by prelim + a bye fighter), final
+    const bouts = [
+      bout("r1", 1, 1),
+      bout("s1", 2, 2),
+      bout("s2", 2, 3, "r1", null),
+      bout("f", 3, 4, "s1", "s2"),
+    ];
+    const layout = computeBracketTreeLayout(bouts);
+    const { boxHeight } = layout.dims;
+    const column2 = layout.bouts
+      .filter((b) => b.column === 1)
+      .flatMap((b) => [b.slotA.centerY, b.slotB.centerY])
+      .sort((x, y) => x - y);
+
+    for (let i = 1; i < column2.length; i++) {
+      expect(column2[i] - column2[i - 1]).toBeGreaterThanOrEqual(boxHeight);
+    }
+    const s2 = layout.bouts.find((b) => b.boutId === "s2")!;
+    const r1 = layout.bouts.find((b) => b.boutId === "r1")!;
+    expect(s2.slotA.centerY).toBe(r1.centerY);
+  });
+
+  it("names columns by distance from the final", () => {
+    expect([1, 2, 3, 4, 5].map((r) => getRoundFullLabel(r, 5))).toEqual([
+      "Round of 32",
+      "Round of 16",
+      "Quarter-final",
+      "Semi-final",
+      "Final",
+    ]);
+  });
+
+  it("omits the winner column when there is no single final", () => {
+    const layout = computeBracketTreeLayout([bout("a", 1, 1), bout("b", 1, 2)]);
+    expect(layout.champion).toBeNull();
+    expect(layout.lines).toHaveLength(0);
+    expect(layout.columns).toHaveLength(1);
   });
 });

@@ -11,6 +11,7 @@ const DEMO_NAV = [
   { href: "/demo/fighters", label: "Fighters" },
   { href: "/demo/fixtures", label: "Fixtures" },
   { href: "/demo/fixtures/new", label: "Create Fixture" },
+  { href: "/demo/fixtures/preview", label: "Bracket Preview" },
   { href: "/demo/events", label: "Events" },
   { href: "/demo/import", label: "Import" },
   { href: "/demo/settings", label: "Settings" },
@@ -19,6 +20,11 @@ const DEMO_NAV = [
 
 export function DemoShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // Highlight only the most specific matching item (e.g. "Bracket Preview", not also "Fixtures").
+  const activeHref = DEMO_NAV.filter(
+    (item) =>
+      pathname === item.href || (item.href !== "/demo" && pathname.startsWith(`${item.href}/`))
+  ).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <div className="flex min-h-screen">
@@ -36,7 +42,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               className={`block px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                pathname === item.href || (item.href !== "/demo" && pathname.startsWith(item.href))
+                item.href === activeHref
                   ? "bg-boxing text-white"
                   : "text-white/70 hover:bg-white/10"
               }`}

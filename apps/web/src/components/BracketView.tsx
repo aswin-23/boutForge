@@ -5,15 +5,15 @@ import {
   fighterRecord,
   formatFighterWithClub,
   getFighterClubDisplayName,
-  getMatchGameLabel,
-  organizeBoutsByRound,
+  computeBracketTreeLayout,
   type Bout,
   type Bracket,
   type Fighter,
 } from "@boutforge/shared";
 import { reassignBracketFighter, updateBracket } from "@boutforge/api";
-import { Check, Printer } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, Printer, Trophy } from "lucide-react";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
@@ -170,7 +170,7 @@ function slotDisplayName(
   if (slotType === "bye") {
     return fighter ? `${fighterFullName(fighter)} (BYE)` : "BYE";
   }
-  if (slotType === "winner_of") return sourceLabel(bout, bouts, slot);
+  if (slotType === "winner_of" && !fighter) return sourceLabel(bout, bouts, slot);
   if (fighter) {
     if (opponentType === "bye") return `${fighterFullName(fighter)} (BYE)`;
     return fighterFullName(fighter);
@@ -179,16 +179,8 @@ function slotDisplayName(
 }
 
 function slotClubName(bout: Bout, slot: "a" | "b", fighters: Fighter[]): string | null {
-  const slotType = slot === "a" ? bout.slot_a_type : bout.slot_b_type;
   const fighter = resolveSlotFighter(bout, slot, fighters);
-  const opponentType = slot === "a" ? bout.slot_b_type : bout.slot_a_type;
-
-  if (slotType === "winner_of" || slotType === "bye" && !fighter) return null;
-  if (!fighter) return null;
-  if (slotType === "bye" || opponentType === "bye") {
-    return getFighterClubDisplayName(fighter);
-  }
-  return getFighterClubDisplayName(fighter);
+  return fighter ? getFighterClubDisplayName(fighter) : null;
 }
 
 function collectBracketParticipants(
@@ -233,13 +225,14 @@ function slotScoreMark(bout: Bout, slot: "a" | "b"): string {
   return bout.result.winner_id === fighterId ? "W" : "L";
 }
 
-function BracketFixtureRow({
+function BracketSlotBox({
   bout,
   slot,
   fighters,
   bouts,
   canEdit,
   onAssign,
+  style,
 }: {
   bout: Bout;
   slot: "a" | "b";
@@ -247,13 +240,14 @@ function BracketFixtureRow({
   bouts: Bout[];
   canEdit: boolean;
   onAssign: (boutId: string, slot: "a" | "b", fighterId: string | null) => Promise<void>;
+  style: CSSProperties;
 }) {
   const [saving, setSaving] = useState(false);
   const fighterId = slot === "a" ? bout.fighter_a_id : bout.fighter_b_id;
   const isComplete = bout.status === "completed";
   const winnerId = bout.result?.winner_id;
-  const isWinner = isComplete && winnerId === fighterId;
-  const isLoser = isComplete && fighterId && winnerId !== fighterId;
+  const isWinner = isComplete && !!fighterId && winnerId === fighterId;
+  const isLoser = isComplete && !!fighterId && winnerId !== fighterId;
   const editable = canEdit && isEditableSlot(bout, slot);
   const options = useMemo(
     () => getRemainingFighters(fighters, bouts, bout.id, slot),
@@ -270,116 +264,227 @@ function BracketFixtureRow({
     }
   }
 
-  const nameClass = [
-    "bracket-fixture-name",
-    isWinner ? "bracket-fixture-name-winner" : "",
-    isLoser ? "bracket-fixture-name-loser" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   const displayName = slotDisplayName(bout, slot, bouts, fighters);
   const clubName = slotClubName(bout, slot, fighters);
+  const isPlaceholder = !resolveSlotFighter(bout, slot, fighters);
+  const title = clubName ? `${displayName} · ${clubName}` : displayName;
 
   return (
-    <div className="bracket-fixture-row">
-      <div className={nameClass}>
-        {editable ? (
-          <select
-            className="bracket-fixture-select"
-            value={fighterId ?? ""}
-            disabled={saving}
-            onChange={(e) => handleChange(e.target.value)}
-            title={clubName ? `${displayName} · ${clubName}` : displayName}
+    <div
+      className={[
+        "bracket-slot",
+        editable ? "bracket-slot-editable" : "",
+        saving ? "opacity-60" : "",
+        isWinner ? "bracket-slot-winner" : "",
+        isLoser ? "bracket-slot-loser" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={style}
+    >
+      <div className="bracket-slot-name">
+        <span className="bracket-slot-text" title={title}>
+          <span
+            className={[
+              "bracket-slot-fighter",
+              isPlaceholder ? "bracket-slot-placeholder" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
-            <option value="">Select fighter…</option>
-            {options.map((f) => (
-              <option key={f.id} value={f.id}>
-                {formatFighterWithClub(f)} ({fighterRecord(f)})
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <span
-          className={[
-            "bracket-fixture-name-text",
-            editable ? "hidden print:block" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          title={clubName ? `${displayName} · ${clubName}` : displayName}
-        >
-          <span className="block truncate print:whitespace-normal print:overflow-visible">
-            {displayName}
+            {editable && isPlaceholder ? "Select fighter…" : displayName}
           </span>
-          {clubName ? (
-            <span className="block truncate text-[11px] text-gray-500 print:whitespace-normal print:overflow-visible">
-              {clubName}
-            </span>
-          ) : null}
+          {clubName ? <span className="bracket-slot-club">{clubName}</span> : null}
         </span>
+        {editable ? (
+          <>
+            <ChevronDown className="bracket-slot-chevron no-print" aria-hidden />
+            {/* Invisible native select over the box keeps the poster look while editable. */}
+            <select
+              className="bracket-slot-select"
+              value={fighterId ?? ""}
+              disabled={saving}
+              onChange={(e) => handleChange(e.target.value)}
+              aria-label={`Fighter for game ${bout.bout_order}, ${slot === "a" ? "first" : "second"} corner`}
+              title={title}
+            >
+              <option value="">Select fighter…</option>
+              {options.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {formatFighterWithClub(f)} ({fighterRecord(f)})
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
       </div>
-      <div className="bracket-fixture-score">{slotScoreMark(bout, slot)}</div>
+      <div className="bracket-slot-score">{slotScoreMark(bout, slot)}</div>
     </div>
   );
 }
 
-function BracketFixture({
-  bout,
-  roundLabel,
-  isLastRound,
-  fighters,
+function championName(finalBout: Bout | undefined, fighters: Fighter[]) {
+  if (!finalBout || finalBout.status !== "completed" || !finalBout.result?.winner_id) return null;
+  const winnerId = finalBout.result.winner_id;
+  const slot = finalBout.fighter_a_id === winnerId ? "a" : "b";
+  const fighter = resolveSlotFighter(finalBout, slot, fighters);
+  return fighter
+    ? { name: fighterFullName(fighter), club: getFighterClubDisplayName(fighter) }
+    : null;
+}
+
+function BracketTree({
   bouts,
+  fighters,
   canEdit,
   canRecord,
   onAssign,
   onRecord,
 }: {
-  bout: Bout;
-  roundLabel: string;
-  isLastRound: boolean;
-  fighters: Fighter[];
   bouts: Bout[];
+  fighters: Fighter[];
   canEdit: boolean;
   canRecord: boolean;
   onAssign: (boutId: string, slot: "a" | "b", fighterId: string | null) => Promise<void>;
-  onRecord: () => void;
+  onRecord: (bout: Bout) => void;
 }) {
-  const canEnterResult = canRecord && bout.status === "scheduled";
+  const layout = useMemo(() => computeBracketTreeLayout(bouts), [bouts]);
+  const { boxWidth, boxHeight } = layout.dims;
+  const boutById = useMemo(() => new Map(bouts.map((b) => [b.id, b])), [bouts]);
+  // Fit the whole tree on one page when printing, in whichever orientation
+  // prints it larger (tall bye-heavy trees fit far better in portrait).
+  const w = Math.max(layout.width, 1);
+  const h = Math.max(layout.height, 1);
+  const landscapeZoom = Math.min(1, 1000 / w, 560 / h);
+  const portraitZoom = Math.min(1, 700 / w, 860 / h);
+  const printOrientation = portraitZoom > landscapeZoom ? "portrait" : "landscape";
+  const printZoom = Math.max(landscapeZoom, portraitZoom);
+  const champion = layout.champion
+    ? championName(boutById.get(layout.champion.sourceBoutId), fighters)
+    : null;
+
+  const boxStyle = (x: number, centerY: number): CSSProperties => ({
+    left: x,
+    top: centerY - boxHeight / 2,
+    width: boxWidth,
+    height: boxHeight,
+  });
 
   return (
-    <div className="bracket-fixture">
-      <p className="bracket-fixture-label">{getMatchGameLabel(roundLabel, bout.bout_order)}</p>
-      <div className="bracket-fixture-box">
-        <BracketFixtureRow
-          bout={bout}
-          slot="a"
-          fighters={fighters}
-          bouts={bouts}
-          canEdit={canEdit}
-          onAssign={onAssign}
-        />
-        <BracketFixtureRow
-          bout={bout}
-          slot="b"
-          fighters={fighters}
-          bouts={bouts}
-          canEdit={canEdit}
-          onAssign={onAssign}
-        />
-      </div>
-      {canEnterResult && (
-        <div className="bracket-fixture-actions no-print">
-          <button
-            type="button"
-            onClick={onRecord}
-            className="text-xs font-medium text-boxing hover:underline"
-          >
-            Enter result →
-          </button>
+    <div
+      className="bracket-canvas"
+      data-print-orientation={printOrientation}
+      style={
+        {
+          width: layout.width,
+          height: layout.height,
+          "--print-zoom": printZoom,
+        } as CSSProperties
+      }
+    >
+      <svg
+        className="bracket-lines"
+        width={layout.width}
+        height={layout.height}
+        aria-hidden
+      >
+        {layout.lines.map((line, i) => (
+          <line key={i} x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} />
+        ))}
+      </svg>
+
+      {layout.columns.map((column) => (
+        <div
+          key={column.label + column.x}
+          className="bracket-column-header"
+          style={{ left: column.x, top: 0, width: boxWidth }}
+        >
+          {column.label}
+        </div>
+      ))}
+
+      {layout.bouts.map((placed) => {
+        const bout = boutById.get(placed.boutId);
+        if (!bout) return null;
+        const top = Math.min(placed.slotA.centerY, placed.slotB.centerY);
+        const bottom = Math.max(placed.slotA.centerY, placed.slotB.centerY);
+        const isFinal = layout.champion?.sourceBoutId === bout.id;
+        const showFinalWord = isFinal && bottom - top - boxHeight >= 56;
+        const canEnterResult = canRecord && bout.status === "scheduled";
+
+        return (
+          <div key={bout.id}>
+            <p
+              className="bracket-game-label"
+              style={{ left: placed.slotA.x, top: top - boxHeight / 2 - 20, width: boxWidth }}
+            >
+              Game {bout.bout_order}
+            </p>
+            <BracketSlotBox
+              bout={bout}
+              slot="a"
+              fighters={fighters}
+              bouts={bouts}
+              canEdit={canEdit}
+              onAssign={onAssign}
+              style={boxStyle(placed.slotA.x, placed.slotA.centerY)}
+            />
+            <BracketSlotBox
+              bout={bout}
+              slot="b"
+              fighters={fighters}
+              bouts={bouts}
+              canEdit={canEdit}
+              onAssign={onAssign}
+              style={boxStyle(placed.slotB.x, placed.slotB.centerY)}
+            />
+            {showFinalWord && (
+              <p
+                className="bracket-final-word"
+                style={{ left: placed.slotA.x, top: placed.centerY - 18, width: boxWidth }}
+              >
+                Final
+              </p>
+            )}
+            {canEnterResult && (
+              <button
+                type="button"
+                onClick={() => onRecord(bout)}
+                className="bracket-enter-result no-print"
+                style={{ left: placed.slotA.x, top: bottom + boxHeight / 2 + 4 }}
+              >
+                Enter result →
+              </button>
+            )}
+          </div>
+        );
+      })}
+
+      {layout.champion && (
+        <div
+          className="bracket-slot bracket-slot-champion"
+          style={boxStyle(layout.champion.x, layout.champion.centerY)}
+        >
+          <div className="bracket-slot-name">
+            <span className="bracket-slot-text" title={champion?.name ?? "Winner"}>
+              <span
+                className={[
+                  "bracket-slot-fighter",
+                  champion ? "" : "bracket-slot-placeholder",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                {champion?.name ?? "TBD"}
+              </span>
+              {champion?.club ? <span className="bracket-slot-club">{champion.club}</span> : null}
+            </span>
+          </div>
+          <div className="bracket-slot-score">
+            <Trophy className="h-4 w-4" aria-hidden />
+          </div>
         </div>
       )}
-      {!isLastRound && <span className="bracket-fixture-connector" aria-hidden />}
     </div>
   );
 }
@@ -394,7 +499,7 @@ function BracketParticipantTable({
   if (participants.length === 0) return null;
 
   return (
-    <div className="bracket-participant-table-wrap mb-8">
+    <div className="bracket-participant-table-wrap mt-10">
       <h2 className="text-sm font-semibold text-navy mb-3 px-3 pt-3 sm:px-4">Registered Fighters</h2>
       <div className="overflow-x-auto">
         <table className="bracket-participant-table w-full text-sm">
@@ -457,13 +562,6 @@ export function BracketView({
     setBracketName(resolvedDisplayName);
   }, [resolvedDisplayName]);
 
-  const { rounds } = useMemo(() => organizeBoutsByRound(bouts), [bouts]);
-
-  const treeMinHeight = useMemo(() => {
-    const firstRoundCount = rounds[0]?.bouts.length ?? 1;
-    return Math.max(180, firstRoundCount * 110);
-  }, [rounds]);
-
   const handleAssign = useCallback(
     async (boutId: string, slot: "a" | "b", fighterId: string | null) => {
       const nextBouts = applyFighterAssignment(bouts, fighters, boutId, slot, fighterId);
@@ -520,7 +618,7 @@ export function BracketView({
     <LoadingOverlay loading={isPending || savingName} label="Updating bracket…">
     <div className="space-y-4">
       <div className="bracket-actions no-print">
-        <div className="text-sm text-gray-500 space-y-2">
+        <div className="text-sm text-gray-500 space-y-2 grow">
           {canEdit && (
             <>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -530,16 +628,17 @@ export function BracketView({
                   onChange={(e) => setBracketName(e.target.value)}
                   aria-label="Bracket name"
                 />
-                <button
-                  type="button"
-                  className="btn-secondary text-sm gap-2"
-                  onClick={saveBracketName}
-                  disabled={savingName || bracketName.trim() === resolvedDisplayName}
-                  title="Save bracket name"
-                >
-                  <Check className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="hidden sm:inline">Save name</span>
-                </button>
+                <Tooltip label="Save bracket name">
+                  <button
+                    type="button"
+                    className="btn-secondary icon-btn icon-btn-sm"
+                    onClick={saveBracketName}
+                    disabled={savingName || bracketName.trim() === resolvedDisplayName}
+                    aria-label="Save bracket name"
+                  >
+                    <Check className="h-4 w-4 shrink-0" aria-hidden />
+                  </button>
+                </Tooltip>
               </div>
               <span>
                 {remainingCount} unassigned · {fighters.length} fighters in pool
@@ -547,75 +646,52 @@ export function BracketView({
             </>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="btn-secondary gap-2"
-          title="Print bracket"
-        >
-          <Printer className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="hidden sm:inline">Print bracket</span>
-        </button>
+        <Tooltip label="Print bracket">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-secondary icon-btn icon-btn-sm"
+            aria-label="Print bracket"
+          >
+            <Printer className="h-4 w-4 shrink-0" aria-hidden />
+          </button>
+        </Tooltip>
       </div>
 
       <div id="bracket-print-area" className="bracket-print-sheet p-4 sm:p-6 md:p-10">
-        <div className="text-center mb-10">
+        <div className="bracket-title-block">
           <h1 className="bracket-print-title">{tournamentTitle}</h1>
           {participantCount > 0 && bracketName !== tournamentTitle && (
-            <p className="bracket-print-meta mt-3 font-medium text-gray-700 normal-case">
-              {bracketName}
-            </p>
+            <p className="bracket-print-subtitle">{bracketName}</p>
           )}
-          <p className="bracket-print-meta capitalize">
+          <p className="bracket-print-meta">
             {bracket.format.replace(/_/g, " ")} · {bracket.status.replace(/_/g, " ")}
             {bracket.scheduled_date ? ` · ${bracket.scheduled_date}` : ""}
           </p>
         </div>
 
-        <BracketParticipantTable
-          participants={participants}
-          byeFighterId={bracket.bye_fighter_id}
-        />
-
-        {rounds.length === 0 ? (
+        {bouts.length === 0 ? (
           <p className="text-center text-gray-500">No matches in this bracket yet.</p>
         ) : (
           <>
             <p className="bracket-scroll-hint">Swipe horizontally to view the full bracket →</p>
-            <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 touch-pan-x">
-            <div className="bracket-tree" style={{ minHeight: treeMinHeight }}>
-              {rounds.map((round, roundIndex) => (
-                <div
-                  key={round.roundNumber}
-                  className="bracket-round-col"
-                  style={{ minHeight: treeMinHeight }}
-                >
-                  <p className="bracket-round-header">{round.label}</p>
-                  <div
-                    className="bracket-round-matches"
-                    style={{ minHeight: treeMinHeight - 40 }}
-                  >
-                    {round.bouts.map((bout) => (
-                      <BracketFixture
-                        key={bout.id}
-                        bout={bout}
-                        roundLabel={round.label}
-                        isLastRound={roundIndex === rounds.length - 1}
-                        fighters={fighters}
-                        bouts={bouts}
-                        canEdit={canEdit}
-                        canRecord={canRecord}
-                        onAssign={handleAssign}
-                        onRecord={() => setSelectedBout(bout)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div className="bracket-scroll overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 touch-pan-x">
+              <BracketTree
+                bouts={bouts}
+                fighters={fighters}
+                canEdit={canEdit}
+                canRecord={canRecord}
+                onAssign={handleAssign}
+                onRecord={(bout) => setSelectedBout(bout)}
+              />
             </div>
           </>
         )}
+
+        <BracketParticipantTable
+          participants={participants}
+          byeFighterId={bracket.bye_fighter_id}
+        />
       </div>
 
       {canEdit && (

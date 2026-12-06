@@ -6,7 +6,10 @@ export default function DemoFixturesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-navy">Fixtures</h1>
-        <Link href="/demo/fixtures/new" className="btn-primary">+ Create Fixture</Link>
+        <div className="flex gap-2">
+          <Link href="/demo/fixtures/preview" className="btn-secondary">Bracket preview</Link>
+          <Link href="/demo/fixtures/new" className="btn-primary">+ Create Fixture</Link>
+        </div>
       </div>
 
       <div className="grid gap-4">
