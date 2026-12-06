@@ -80,8 +80,9 @@ export function buildMockKnockout(
   const bracket: Bracket = {
     ...MOCK_BRACKET,
     id,
-    name: `Demo · ${fighters.length} fighter knockout`,
-    status: "published",
+    name: `Sample bracket · ${fighters.length} fighters`,
+    status: "draft",
+    scheduled_date: null,
     bye_fighter_id: generated.byeFighterId,
   };
 

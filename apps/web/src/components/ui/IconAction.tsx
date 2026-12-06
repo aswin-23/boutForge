@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   CalendarPlus,
   Eye,
+  Network,
   Pencil,
   Plus,
   Printer,
@@ -18,6 +19,7 @@ import { Tooltip } from "./Tooltip";
 const ICONS = {
   calendarPlus: CalendarPlus,
   eye: Eye,
+  network: Network,
   pencil: Pencil,
   plus: Plus,
   printer: Printer,

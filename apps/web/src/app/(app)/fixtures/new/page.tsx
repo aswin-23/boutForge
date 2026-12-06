@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Network } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { usePendingLoads } from "@/hooks/usePendingLoads";
@@ -1400,6 +1401,18 @@ function NewFixtureWizard() {
                   {section.category.name} · {section.weightClass.gender} ·{" "}
                   {section.weightClass.name} · {config.format.replace(/_/g, " ")}
                 </p>
+                {config.format !== "round_robin" && (
+                  <a
+                    href={`/fixtures/preview?players=${sectionFighters.length}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-boxing hover:underline"
+                    title="Opens in a new tab so this wizard keeps your selections"
+                  >
+                    <Network className="h-4 w-4" aria-hidden />
+                    Visualise bracket ({sectionFighters.length} fighters)
+                  </a>
+                )}
                 {preview.byeFighterId && (
                   <p className="text-sm text-gray-500">
                     Bye:{" "}

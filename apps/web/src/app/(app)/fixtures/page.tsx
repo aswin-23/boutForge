@@ -16,15 +16,22 @@ export default async function FixturesPage() {
     <div className="space-y-6">
       <div className="page-header">
         <h1 className="page-title">Fixtures</h1>
-        <IconAction
-          href="/fixtures/new"
-          label="Create fixture"
-          icon="plus"
-          variant="primary"
-          shortLabel="New"
+        <div className="flex shrink-0 items-center gap-2">
+          <IconAction
+            href="/fixtures/preview"
+            label="Preview bracket by fighter count"
+            icon="network"
+            mode="icon"
+          />
+          <IconAction
+            href="/fixtures/new"
+            label="Create fixture"
+            icon="plus"
+            variant="primary"
+            shortLabel="New"
             mode="label"
-          className="shrink-0"
-        />
+          />
+        </div>
       </div>
 
       <p className="text-sm text-gray-500 -mt-2">
