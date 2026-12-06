@@ -21,7 +21,8 @@ export default async function FixturesPage() {
           label="Create fixture"
           icon="plus"
           variant="primary"
-          mode="responsive"
+          shortLabel="New"
+            mode="label"
           className="shrink-0"
         />
       </div>

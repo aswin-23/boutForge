@@ -33,8 +33,7 @@ export function PublishEventButton({ eventId }: { eventId: string }) {
       ) : (
         <Send className="h-4 w-4 shrink-0" aria-hidden />
       )}
-      <span className="hidden sm:inline">{loading ? "Publishing…" : "Publish event"}</span>
-      <span className="sm:hidden">{loading ? "…" : "Publish"}</span>
+      <span>{loading ? "Publishing…" : "Publish"}</span>
     </button>
   );
 }

@@ -45,7 +45,7 @@ export function FixturesGroupedList({
                   href={`/events/${eventGroup.eventId}`}
                   label="View event"
                   icon="eye"
-                  mode="responsive"
+                  mode="icon"
                 />
               )}
             </div>

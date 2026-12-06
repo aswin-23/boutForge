@@ -22,7 +22,8 @@ export default async function EventsPage() {
             label="Create event"
             icon="calendarPlus"
             variant="primary"
-            mode="responsive"
+            shortLabel="New"
+            mode="label"
             className="shrink-0"
           />
         )}

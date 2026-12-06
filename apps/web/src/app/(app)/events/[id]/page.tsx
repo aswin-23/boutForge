@@ -97,7 +97,7 @@ export default async function EventDetailPage({
               href={`/events/${event.id}/edit`}
               label="Edit event"
               icon="pencil"
-              mode="responsive"
+              mode="icon"
             />
           )}
           <IconAction
@@ -105,14 +105,15 @@ export default async function EventDetailPage({
             label="Add brackets"
             icon="plus"
             variant="primary"
-            mode="responsive"
+            shortLabel="Add"
+            mode="label"
           />
           {brackets.length > 0 && (
             <IconAction
               href={`/events/${event.id}/print?print=1`}
               label="Print all matches"
               icon="printer"
-              mode="responsive"
+              mode="icon"
             />
           )}
           {event.status === "draft" && <PublishEventButton eventId={event.id} />}

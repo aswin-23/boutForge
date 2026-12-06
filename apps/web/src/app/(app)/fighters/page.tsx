@@ -30,15 +30,16 @@ export default async function FightersPage() {
             href="/fighters/participations"
             label="Participants"
             icon="users"
-            mode="responsive"
+            mode="icon"
           />
-          <IconAction href="/import" label="Import CSV" icon="upload" mode="responsive" />
+          <IconAction href="/import" label="Import CSV" icon="upload" mode="icon" />
           <IconAction
             href="/fighters/new"
             label="Add fighter"
             icon="userPlus"
             variant="primary"
-            mode="responsive"
+            shortLabel="Add"
+            mode="label"
           />
         </div>
       </div>

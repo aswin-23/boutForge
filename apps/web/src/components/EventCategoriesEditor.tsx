@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RotateCcw, Save } from "lucide-react";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { createClient } from "@/lib/supabase/client";
 import {
   getAgeCategories,
@@ -160,24 +161,27 @@ export function EventCategoriesEditor({ eventId }: { eventId: string }) {
             </p>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
-              className="btn-secondary text-sm gap-2"
-              onClick={resetDefaults}
-              title="Reset to default categories"
-            >
-              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden sm:inline">Reset defaults</span>
-            </button>
-            <button
-              type="button"
-              className="btn-primary text-sm gap-2"
-              onClick={handleSave}
-              title="Save categories for this event"
-            >
-              <Save className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden sm:inline">Save for event</span>
-            </button>
+            <Tooltip label="Reset to default categories">
+              <button
+                type="button"
+                className="btn-secondary icon-btn icon-btn-sm"
+                onClick={resetDefaults}
+                aria-label="Reset to default categories"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />
+              </button>
+            </Tooltip>
+            <Tooltip label="Save categories for this event">
+              <button
+                type="button"
+                className="btn-primary text-sm gap-2"
+                onClick={handleSave}
+                aria-label="Save categories for this event"
+              >
+                <Save className="h-4 w-4 shrink-0" aria-hidden />
+                <span>Save</span>
+              </button>
+            </Tooltip>
           </div>
         </div>
 

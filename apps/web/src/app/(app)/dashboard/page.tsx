@@ -54,14 +54,15 @@ export default async function DashboardPage() {
             label="Create fixture"
             icon="trophy"
             variant="primary"
-            mode="responsive"
+            shortLabel="New"
+            mode="label"
             className="flex-1 sm:flex-none"
           />
           <IconAction
             href="/fighters/new"
             label="Add fighter"
             icon="userPlus"
-            mode="responsive"
+            mode="icon"
             className="flex-1 sm:flex-none"
           />
         </div>

@@ -65,7 +65,7 @@ export default async function FixtureDetailPage({
                 href={`/fixtures/${id}/edit`}
                 label="Edit fixture"
                 icon="pencil"
-                mode="responsive"
+                mode="icon"
               />
             )}
             {canDelete && (

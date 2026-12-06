@@ -65,7 +65,7 @@ export default async function FighterDetailPage({
                 href={`/fighters/${id}/edit`}
                 label="Edit fighter"
                 icon="pencil"
-                mode="responsive"
+                mode="icon"
               />
             )}
             {canDelete && (

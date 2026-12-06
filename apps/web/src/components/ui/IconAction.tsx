@@ -39,7 +39,10 @@ const VARIANT_CLASS: Record<Variant, string> = {
 };
 
 type IconActionBase = {
+  /** Full action name: used as tooltip and accessible name. */
   label: string;
+  /** Short visible text for "label"/"responsive" modes (e.g. "New"); full label shows as tooltip. */
+  shortLabel?: string;
   icon: IconActionIcon;
   variant?: Variant;
   /** Icon only (tooltip). "responsive" shows label from sm breakpoint up. */
@@ -64,6 +67,7 @@ export type IconActionProps = IconActionLink | IconActionButton;
 
 export function IconAction({
   label,
+  shortLabel,
   icon,
   variant = "secondary",
   mode = "icon",
@@ -75,6 +79,9 @@ export function IconAction({
   const isIconOnly = mode === "icon";
   const showLabel = mode === "label";
   const responsiveLabel = mode === "responsive";
+  const visibleLabel = shortLabel ?? label;
+  // Tooltip whenever the visible text doesn't already say the full label.
+  const needsTooltip = isIconOnly || visibleLabel !== label || responsiveLabel;
 
   const classes = [
     variant === "ghost" && isIconOnly ? "icon-btn-ghost" : VARIANT_CLASS[variant],
@@ -89,16 +96,16 @@ export function IconAction({
   const content = (
     <>
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
-      {showLabel && <span>{label}</span>}
-      {responsiveLabel && <span className="hidden sm:inline">{label}</span>}
+      {showLabel && <span>{visibleLabel}</span>}
+      {responsiveLabel && <span className="hidden sm:inline">{visibleLabel}</span>}
     </>
   );
 
-  const ariaLabel = mode === "icon" ? label : undefined;
+  const ariaLabel = isIconOnly || visibleLabel !== label ? label : undefined;
 
   const control =
     "href" in rest && rest.href ? (
-      <Link href={rest.href} className={classes} aria-label={ariaLabel} title={mode === "icon" ? label : undefined}>
+      <Link href={rest.href} className={classes} aria-label={ariaLabel}>
         {content}
       </Link>
     ) : (
@@ -108,13 +115,12 @@ export function IconAction({
         disabled={disabled}
         className={classes}
         aria-label={ariaLabel}
-        title={mode === "icon" ? label : undefined}
       >
         {content}
       </button>
     );
 
-  if (mode === "icon") {
+  if (needsTooltip) {
     return <Tooltip label={label}>{control}</Tooltip>;
   }
 

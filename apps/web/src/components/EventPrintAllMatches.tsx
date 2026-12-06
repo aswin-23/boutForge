@@ -33,9 +33,14 @@ export function EventPrintAllMatches({
         >
           Back
         </button>
-        <button type="button" onClick={() => window.print()} className="btn-secondary gap-2">
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="btn-secondary gap-2"
+          aria-label="Print all matches"
+        >
           <Printer className="h-4 w-4 shrink-0" aria-hidden />
-          Print all matches
+          Print
         </button>
       </div>
 
