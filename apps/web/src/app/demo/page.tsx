@@ -54,7 +54,8 @@ export default function DemoOverviewPage() {
         <h2 className="font-semibold text-navy mb-3">
           Youth Male 60kg — 7 fighters (knockout scenario)
         </h2>
-        <table className="w-full text-sm">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <table className="w-full min-w-[22rem] text-sm">
           <thead>
             <tr className="border-b text-left text-gray-500">
               <th className="py-2">Fighter</th>
@@ -80,6 +81,7 @@ export default function DemoOverviewPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">

@@ -61,7 +61,7 @@ export default async function DemoFighterDetailPage({
               const opponent =
                 bout.fighter_a_id === id ? bout.fighter_b : bout.fighter_a;
               return (
-                <div key={bout.id} className="flex items-center justify-between border border-gray-100 rounded-lg p-3">
+                <div key={bout.id} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg p-3">
                   <div>
                     <p className="font-medium text-sm">
                       {isWinner ? "W" : "L"} vs {opponent ? fighterFullName(opponent) : "Unknown"}

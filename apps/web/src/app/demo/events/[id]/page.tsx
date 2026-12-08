@@ -20,14 +20,14 @@ export default async function DemoEventDetailPage({
       </Link>
 
       <div className="card">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-navy">{event.name}</h1>
             <p className="text-gray-500 mt-1">
               {event.date} · {event.venue} · {event.state_zone}
             </p>
           </div>
-          <span className="badge bg-blue-100 text-blue-800">{event.status}</span>
+          <span className="badge shrink-0 bg-blue-100 text-blue-800">{event.status}</span>
         </div>
 
         {event.status === "draft" && (

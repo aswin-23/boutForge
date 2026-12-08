@@ -14,7 +14,7 @@ export default function DemoDashboardPage() {
         <p className="text-gray-500 mt-1">Mumbai Warriors Boxing Club</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         {[
           { label: "Fighters", value: stats.fighterCount },
           { label: "Upcoming Bouts", value: stats.upcomingCount },
